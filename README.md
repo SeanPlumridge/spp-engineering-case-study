@@ -1,248 +1,77 @@
-# Sports Performance Platform — Engineering Case Study
+![Sports Performance Platform engineering case study. Plans change. Records stay. Sean Plumridge, founder and developer.](assets/engineering.webp)
 
-**Connected Performance Intelligence**
+# Sports Performance Platform
 
-Sports Performance Platform (SPP) is a full-stack software platform for coaches, athletes and performance organizations.
+I’m Sean Plumridge, founder and developer of **Sports Performance Platform (SPP)**. I’m building a web workspace for coaches, a mobile app for athletes and the API they share. When I review a session as a coach, I want to know **what I asked the athlete to do and what they actually recorded.**
 
-The production source repository is private. This public repository documents selected engineering decisions, architecture and product-development work without exposing proprietary source code or sensitive implementation details.
+[Run the TypeScript example](#run-the-example) · [Explore the architecture](docs/architecture.md) · [Visit SPP](https://sportsperformanceplatform.com/) · [My portfolio](https://seanplumridge.com/spp)
 
-<p align="center">
-  <img src="images/spp-social-image-master.png"
-       alt="Sports Performance Platform — Connected Performance Intelligence"
-       width="100%" />
-</p>
+**In development** · Target launch Spring 2027 · Halifax, Nova Scotia
 
----
+## How a 5 lb gap becomes 10 lb
 
-## What I Built
+On Monday, an athlete lifts 160 lb against a 165 lb target. On Friday, I raise the target to 170 lb. A report that uses the latest plan would now show Monday’s lift as 10 lb below target. It was only 5 lb below.
 
-I am building SPP across three primary application surfaces:
+| Training log | Before edit | After edit |
+| --- | ---: | ---: |
+| Monday’s prescribed load | 165 lb | 165 lb |
+| Monday’s recorded load | 160 lb | 160 lb |
+| Monday’s difference | −5 lb | **−5 lb** |
+| Friday’s planned load | 165 lb | **170 lb** |
 
-- **Coach Portal** — React + TypeScript web application for desktop and tablet
-- **Player Portal** — React Native + Expo mobile application
-- **API** — NestJS + TypeScript backend
-- **Data Layer** — Prisma ORM with MySQL
+I keep the prescription an athlete received separate from the result they record. That means a little more data to keep track of, but a coach can reconstruct the original comparison months later.
 
-My work spans frontend development, mobile development, backend APIs, data modelling, permissions, multi-tenant architecture, authentication boundaries and application workflows.
+[Inspect the data model](docs/data-integrity.md) · [Try changing the target](https://seanplumridge.com/#engineering)
 
----
+## Run the example
 
-## Technology Stack
+With **Node.js 24**, run these commands from the repository root. The demo and tests need no package installation, database or account.
 
-| Area | Technologies |
-| --- | --- |
-| **Web** | React, TypeScript, Vite |
-| **Mobile** | React Native, Expo, TypeScript |
-| **Backend** | Node.js, NestJS, REST APIs |
-| **Data** | MySQL, Prisma ORM |
-| **Development** | Git, GitHub, Docker, Postman, VS Code |
-
----
-
-## High-Level Architecture
-
-```mermaid
-flowchart LR
-    Coach["Coach Portal<br/>React + TypeScript"]
-    Player["Player Portal<br/>React Native + Expo"]
-    API["NestJS API<br/>TypeScript"]
-    Prisma["Prisma ORM"]
-    DB[("MySQL")]
-
-    Coach --> API
-    Player --> API
-    API --> Prisma
-    Prisma --> DB
+```sh
+node examples/demo.ts
+node --test examples/session.test.ts
 ```
 
-The Coach Portal and Player Portal share the same backend and domain model while presenting different workflows based on role, context and device.
+The [demo](examples/demo.ts) changes a draft and reads back both assignments. The [tests](examples/session.test.ts) also check what happens when a phone submits an older revision, a teammate requests the record or a set has no entry.
 
----
+I wrote this model specifically for the case study. The commercial source stays private. [See which tests fail when I introduce four deliberate bugs](docs/testing.md#testing-the-tests).
 
-## Selected Engineering Problems
+## What each person needs to see
 
-### 1. Multi-Tenant Data Boundaries
+These Carbon Signature design references use fictional data from separate sessions. Select any screen for a closer look.
 
-SPP supports organizations containing teams, coaches and athletes.
+### SPP Player · Record the work
 
-A core engineering requirement is ensuring users only access data belonging to the correct organization and role context.
+On the training floor, an athlete needs the next set, the target and a quick way to record a change. I put the target above the entry controls and keep the coach’s cue within reach.
 
-This affects:
+<p align="center">
+  <a href="assets/myday.webp"><img src="assets/myday.webp" width="32%" alt="My Day shows a planned 42-minute session with four exercises and nine sets."></a>
+  <a href="assets/active.webp"><img src="assets/active.webp" width="32%" alt="Active training places the five-rep target above separate fields for actual reps and load."></a>
+  <a href="assets/finish.webp"><img src="assets/finish.webp" width="32%" alt="Session summary shows nine of nine sets recorded and an effort rating of seven."></a>
+</p>
 
-- API authorization
-- data queries
-- team and athlete access
-- administrative capabilities
-- coach and athlete workflows
+[My Day](assets/myday.webp) · [Active training](assets/active.webp) · [Session summary](assets/finish.webp) · [Explore SPP Player](https://sportsperformanceplatform.com/player/)
 
-The goal is to keep tenant boundaries explicit rather than relying on frontend filtering alone.
+### SPP Coach · Find the question worth asking
 
-### 2. Role-Based Permissions
+In this review, the athlete has recorded eight of nine sets. Look at the second set of rear-foot elevated split squats. Did the athlete skip it, or just forget to log it? The software can point me to the gap. The athlete can tell me why.
 
-Coach and athlete experiences require different capabilities.
+[![SPP Coach session review. Eight of nine sets have entries. The second set of split squats is missing.](assets/review.webp)](assets/review.webp)
 
-Examples include:
+[Command Center](assets/command.webp) · [Workout builder](assets/workout.webp) · [Explore SPP Coach](https://sportsperformanceplatform.com/coach/)
 
-- coaches managing athletes, teams and training
-- athletes viewing and completing assigned work
-- organization-level staff accessing broader administrative functions
-- team-scoped staff operating only within their assigned teams
+## Engineering notes
 
-Authorization is enforced at the backend rather than treated only as a user-interface concern.
+The Coach workspace uses **React, TypeScript and Vite**. Player uses **React Native and Expo**. Both use a **NestJS** API backed by **Prisma and MySQL**.
 
-### 3. Data Modelling for Training History
+| Question | Engineering note |
+| --- | --- |
+| What belongs in the shared API? | [Architecture](docs/architecture.md) |
+| What do the design choices cost? | [Engineering decisions](docs/engineering-decisions.md) |
+| How does an assignment become a review? | [Coach and Player workflow](docs/coach-player-workflow.md) |
+| What keeps a plan edit from changing history? | [Training records](docs/data-integrity.md) |
+| Who may read a result or record a set? | [Organizations and permissions](docs/security.md) |
+| Which behaviours can a reviewer reproduce? | [Tests and limitations](docs/testing.md) |
+| Why do the same records look different on a phone and a desktop? | [Carbon Signature](docs/design-system.md) |
 
-Training software must distinguish between what was prescribed and what actually happened.
-
-SPP separates workout prescriptions from performed results so historical athlete data remains accurate even if a coach later modifies future programming.
-
-For example:
-
-- prescribed exercise data is stored separately from performed results
-- completed session results remain historical records
-- future programming changes do not rewrite athlete history
-
-This distinction became an important domain-modelling decision.
-
-### 4. Shared Domain, Different Experiences
-
-SPP has two primary interfaces built around the same backend and domain model.
-
-**Coach Portal**
-
-- desktop and tablet
-- team oversight
-- athlete management
-- planning and review
-- coordination
-
-**Player Portal**
-
-- mobile-first
-- athlete readiness
-- assigned training
-- development objectives
-- session execution
-- progress
-
-The underlying concepts are shared, but the interaction models are intentionally different.
-
-### 5. Authentication and Application Security
-
-Authentication and authorization are treated as backend concerns rather than relying on client-side trust.
-
-Protected routes and role-aware access controls prevent users from reaching data or operations outside their permitted context.
-
-Development and production authentication concerns are also kept separate so local-development tooling does not become part of the production security model.
-
-### 6. Development and Test Data Separation
-
-SPP uses separate development and test database environments.
-
-Automated test workflows are designed to fail safely rather than risk destructive operations against the normal development database.
-
-This includes:
-
-- dedicated test database configuration
-- environment validation
-- isolated test data
-- controlled seed behaviour
-
----
-
-## Selected Product Screens
-
-These screens show selected areas of the Coach Portal and illustrate how shared performance data is translated into operational workflows.
-
-### Athlete Profile
-
-A connected athlete view bringing together current performance state, programming, readiness, development objectives and recent evidence.
-
-![Sports Performance Platform Athlete Profile](images/spp-athlete-profile-desktop.webp)
-
-### Performance Overview
-
-A team-level performance workspace combining athlete state, readiness, testing, development context and recent changes within a shared review workflow.
-
-![Sports Performance Platform Performance Overview](images/spp-performance-overview-desktop.webp)
-
-### Training Assignments
-
-An operational training workspace supporting assignment deployment, filtering, source lineage, execution state and follow-through.
-
-![Sports Performance Platform Training Assignments](images/spp-assignments-desktop.webp)
-
----
-
-## Engineering Approach
-
-Some principles I try to follow while building SPP:
-
-- Keep domain concepts explicit
-- Separate presentation from application logic
-- Treat permissions as backend responsibilities
-- Preserve historical data rather than rewriting it
-- Prefer explainable system behaviour
-- Design web and mobile experiences for their actual usage context
-- Keep development and test environments safely separated
-- Build reusable components where reuse improves clarity
-- Avoid abstraction before the underlying problem is understood
-
----
-
-## Selected Product Areas
-
-The broader platform includes work across:
-
-- athlete and team management
-- training programming
-- workout delivery
-- athlete development objectives
-- readiness and availability
-- testing and personal bests
-- coach-athlete communication
-- performance review
-- organizational workflows
-
-This case study focuses on the engineering behind those experiences rather than documenting the complete product roadmap.
-
----
-
-## What I Have Learned
-
-Building SPP has pushed me beyond implementing individual screens or isolated features.
-
-It has required me to think about:
-
-- how domain models affect future product behaviour
-- how permissions propagate through an application
-- how web and mobile experiences differ
-- how backend decisions surface in UX
-- how historical data should be preserved
-- how to structure increasingly complex application code
-- how to debug problems spanning multiple layers
-- how technical decisions create downstream trade-offs
-
-One of the parts of software development I enjoy most is taking an ambiguous problem, breaking it into smaller pieces, questioning assumptions and working toward an implementation that solves the underlying problem rather than only the immediate symptom.
-
----
-
-## Repository Scope
-
-The primary Sports Performance Platform repository remains private because it contains proprietary application source code, internal product documentation and commercially sensitive implementation details.
-
-This repository gives employers, collaborators and other developers visibility into the engineering work without exposing the private product itself.
-
-Selected sanitized code examples may be added where appropriate.
-
----
-
-## About Me
-
-**Sean Plumridge**  
-Software Developer · Full-Stack Product Builder  
-Final-year IT Programming student at Nova Scotia Community College
-
-- **Portfolio:** [seanplumridge.com](https://seanplumridge.com)
-- **GitHub:** [SeanPlumridge](https://github.com/SeanPlumridge)
-- **LinkedIn:** [seanplumridge](https://www.linkedin.com/in/seanplumridge)
+**Sean Plumridge** · Founder & Software Developer · [Portfolio](https://seanplumridge.com/) · [LinkedIn](https://www.linkedin.com/in/seanplumridge/) · [Case study updates](CHANGELOG.md)
